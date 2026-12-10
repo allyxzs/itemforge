@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ItemForge — Editor de itens e inventário para jogos</title>
+<style>
+  *{box-sizing:border-box}
+  :root{--bg:#1b1420;--panel:#2a2033;--panel2:#332840;--line:#4a3a5c;--txt:#f2eaf6;--mut:#b9a8c9;--acc:#ff5c8a;--acc2:#2dd4ff;--ok:#3ddc97;--warn:#ffd23f;--bad:#ff6b6b}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{max-width:1180px;margin:0 auto;padding:18px 16px 6px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  header canvas{width:64px;height:64px;image-rendering:pixelated;border-radius:12px;background:#241a2e;border:2px solid var(--line)}
+  header h1{margin:0;font-size:30px} header h1 b{color:var(--acc)}
+  header p{margin:2px 0 0;color:var(--mut);font-size:14px}
+  .spacer{flex:1}
+  main{max-width:1180px;margin:0 auto;padding:10px 16px 40px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+  button{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-size:14px;font-weight:700;cursor:pointer}
+  button.ghost{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+  button.small{padding:5px 9px;font-size:12px;border-radius:8px}
+  button.danger{background:#5c2430;color:#ffb3c0}
+  button:disabled{opacity:.45;cursor:default}
+  input,select,textarea{background:#1e1626;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:14px;font-family:inherit}
+  textarea{width:100%;min-height:64px;resize:vertical}
+  label{font-size:12px;color:var(--mut);display:block;margin:10px 0 4px}
+  .grid{display:grid;grid-template-columns:320px 1fr;gap:14px;align-items:start}
+  .grid-bag{grid-template-columns:1fr 340px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}.grid-bag{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .card h2{margin:0 0 8px;font-size:17px}
+  .card h3{margin:14px 0 6px;font-size:14px;color:var(--mut)}
+  .stats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px}
+  .stat b{display:block;font-size:18px;color:var(--acc2)}
+  .item{border:1px solid var(--line);border-radius:11px;padding:10px;margin:8px 0;background:var(--panel2);cursor:pointer;display:flex;gap:10px;align-items:flex-start}
+  .item.sel{border-color:var(--acc2);box-shadow:0 0 0 1px var(--acc2)}
+  .item canvas{width:48px;height:48px;image-rendering:pixelated;border-radius:9px;background:#1e1626;border:1px solid var(--line);flex:none}
+  .item .nm{font-weight:800;font-size:14px}
+  .item .ds{font-size:12px;color:var(--mut);margin:2px 0}
+  .item .meta{font-size:12px;color:var(--mut)}
+  .tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:20px;background:#1e1626;border:1px solid var(--line);white-space:nowrap}
+  .tag.r-comum{color:#b9a8c9} .tag.r-incomum{color:var(--ok)} .tag.r-raro{color:var(--acc2)} .tag.r-epico{color:#c792ea} .tag.r-lendario{color:var(--warn)}
+  .tag.t-arma{color:#ff9d9d} .tag.t-armadura{color:#9db4ff} .tag.t-consumivel{color:var(--ok)} .tag.t-material{color:#d8b98a} .tag.t-chave{color:var(--warn)} .tag.t-acessorio{color:#c792ea}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  @media(max-width:600px){.row2,.row3{grid-template-columns:1fr 1fr}}
+  .icongrid{display:flex;gap:8px;flex-wrap:wrap}
+  .icongrid button{background:#1e1626;border:2px solid var(--line);border-radius:10px;padding:4px}
+  .icongrid button.sel{border-color:var(--acc2);box-shadow:0 0 0 1px var(--acc2)}
+  .icongrid canvas{width:40px;height:40px;image-rendering:pixelated;display:block}
+  .colorgrid{display:flex;gap:8px;flex-wrap:wrap}
+  .colorgrid button{width:34px;height:34px;border-radius:9px;border:2px solid var(--line);padding:0}
+  .colorgrid button.sel{border-color:#fff;box-shadow:0 0 0 2px var(--acc2)}
+  .preview{display:flex;gap:14px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+  .preview canvas{width:96px;height:96px;image-rendering:pixelated;border-radius:12px;background:#1e1626;border:2px solid var(--line);flex:none}
+  .preview .nm{font-size:18px;font-weight:800}
+  .preview .ds{font-size:13px;color:var(--mut);margin:4px 0}
+  .preview .st{font-size:13px;line-height:1.7}
+  .shopitem{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:11px;padding:10px;margin:8px 0;background:var(--panel2)}
+  .shopitem canvas{width:48px;height:48px;image-rendering:pixelated;border-radius:9px;background:#1e1626;border:1px solid var(--line);flex:none}
+  .shopitem .nm{font-weight:800;font-size:14px}
+  .shopitem .ds{font-size:12px;color:var(--mut);margin:2px 0}
+  .shopitem .meta{font-size:12px;color:var(--mut)}
+  .shopitem .acts{margin-left:auto;display:flex;flex-direction:column;gap:6px;flex:none}
+  .bagrow{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:11px;padding:9px 10px;margin:8px 0;background:var(--panel2)}
+  .bagrow canvas{width:40px;height:40px;image-rendering:pixelated;border-radius:9px;background:#1e1626;border:1px solid var(--line);flex:none}
+  .bagrow .nm{font-weight:700;font-size:13px}
+  .bagrow .meta{font-size:12px;color:var(--mut)}
+  .bagrow .acts{margin-left:auto;display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}
+  .equip{font-size:13px;line-height:1.9}
+  .equip b{color:var(--acc2)}
+  #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#332840;border:1px solid var(--acc2);color:var(--txt);border-radius:10px;padding:10px 16px;font-size:14px;display:none;z-index:50;max-width:92vw}
+  .warnbox{background:#3d2f1a;border:1px solid var(--warn);border-radius:11px;padding:10px 12px;margin:8px 0;font-size:13px;color:#ffe9a8}
+  .muted{color:var(--mut);font-size:13px}
+  #bagView{display:none}
+  footer{max-width:1180px;margin:0 auto;padding:0 16px 30px;color:var(--mut);font-size:13px;text-align:center}
+  footer a{color:var(--acc2)}
+</style>
+</head>
+<body>
+<header>
+  <canvas id="mascot" width="16" height="16" title="Lia"></canvas>
+  <div>
+    <h1>Item<b>Forge</b></h1>
+    <p>Editor de itens e inventário para jogos — crie itens, monte a mochila e teste o equipamento.</p>
+  </div>
+  <div class="spacer"></div>
+  <button id="btnEditor" class="ghost">✏️ Editor</button>
+  <button id="btnBag">🎒 Mochila / Loja</button>
+</header>
+<main>
+  <!-- ============ EDITOR ============ -->
+  <div id="editorView">
+    <div class="bar">
+      <label style="margin:0">Conjunto:
+        <select id="setSelect" style="margin-left:6px"></select>
+      </label>
+      <button id="btnNewSet" class="ghost small">＋ Novo conjunto</button>
+      <button id="btnDupSet" class="ghost small">⧉ Duplicar</button>
+      <button id="btnDelSet" class="danger small">🗑 Excluir conjunto</button>
+      <div class="spacer"></div>
+      <button id="btnExport" class="ghost small">⬇ Exportar JSON</button>
+      <button id="btnImport" class="ghost small">⬆ Importar JSON</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+    </div>
+    <div class="stats" id="statsBar"></div>
+    <div class="grid">
+      <div class="card">
+        <h2>🗡️ Itens do conjunto</h2>
+        <div class="row2">
+          <select id="filterType"><option value="">Todos os tipos</option></select>
+          <select id="filterRarity"><option value="">Todas as raridades</option></select>
+        </div>
+        <input id="searchBox" type="text" placeholder="🔍 Buscar por nome…" style="width:100%;margin-top:8px">
+        <div class="bar">
+          <button id="btnNewItem" class="small">＋ Novo item</button>
+          <button id="btnDupItem" class="ghost small">⧉ Duplicar item</button>
+          <button id="btnRandom" class="ghost small">🎲 Aleatório</button>
+        </div>
+        <p class="muted">Clique num item para editar. A cor da etiqueta é a raridade.</p>
+        <div id="itemList"></div>
+      </div>
+      <div class="card">
+        <h2>✏️ Editar item <span id="editIdLabel" class="muted"></span></h2>
+        <label>Nome do item<input id="f-name" type="text" style="width:100%"></label>
+        <label>Descrição<textarea id="f-desc"></textarea></label>
+        <div class="row2">
+          <div><label>Tipo<select id="f-type" style="width:100%"></select></label></div>
+          <div><label>Raridade<select id="f-rarity" style="width:100%"></select></label></div>
+        </div>
+        <h3>Atributos</h3>
+        <div class="row3">
+          <div><label>Ataque<input id="f-atk" type="number" min="0" max="999" style="width:100%"></label></div>
+          <div><label>Defesa<input id="f-def" type="number" min="0" max="999" style="width:100%"></label></div>
+          <div><label>HP<input id="f-hp" type="number" min="0" max="999" style="width:100%"></label></div>
+          <div><label>Mana<input id="f-mana" type="number" min="0" max="999" style="width:100%"></label></div>
+          <div><label>Velocidade<input id="f-spd" type="number" min="0" max="999" style="width:100%"></label></div>
+          <div><label>Peso<input id="f-weight" type="number" min="0" max="999" step="0.1" style="width:100%"></label></div>
+        </div>
+        <div class="row2">
+          <div><label>Preço (ouro)<input id="f-price" type="number" min="0" max="99999" style="width:100%"></label></div>
+          <div><label>Efeito (opcional)<input id="f-effect" type="text" placeholder="Ex.: Cura 50 HP" style="width:100%"></label></div>
+        </div>
+        <label style="margin-top:10px"><input id="f-stack" type="checkbox" style="width:auto"> Empilhável (pode ter várias unidades na mochila)</label>
+        <h3>Ícone</h3>
+        <div class="icongrid" id="iconGrid"></div>
+        <h3>Cor do ícone</h3>
+        <div class="colorgrid" id="colorGrid"></div>
+        <div class="preview" id="previewCard"></div>
+        <div class="bar">
+          <button id="btnDelItem" class="danger">🗑 Excluir item</button>
+          <span class="muted">As mudanças são salvas na hora (autosave).</span>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <h2>💾 Biblioteca</h2>
+          <p class="muted">Salve o conjunto atual com um nome para guardar vários inventários no navegador.</p>
+          <div class="bar">
+            <input id="libName" type="text" placeholder="Nome para salvar na biblioteca" style="flex:1;min-width:160px">
+            <button id="btnSaveLib" class="ghost small">💾 Salvar na biblioteca</button>
+          </div>
+          <div id="libraryList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MOCHILA / LOJA ============ -->
+  <div id="bagView">
+    <div class="bar">
+      <button id="btnBackEditor" class="ghost small">← Voltar ao editor</button>
+      <button id="btnResetBag" class="ghost small">↺ Reiniciar mochila (500 ouro)</button>
+      <span class="muted">Compre itens na loja, equipe armas e armaduras, use consumíveis e venda o que não precisa.</span>
+    </div>
+    <div class="stats" id="bagStats"></div>
+    <div class="grid grid-bag">
+      <div class="card">
+        <h2>🛒 Loja — itens do conjunto</h2>
+        <div id="shopList"></div>
+      </div>
+      <div>
+        <div class="card">
+          <h2>🎒 Mochila</h2>
+          <div id="bagList"></div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <h2>⚔️ Equipamento</h2>
+          <div class="equip" id="equipPanel"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<footer>
+  Feito com ♥ e JavaScript puro — seus itens nunca saem do seu navegador.<br>
+  Parte da família Forge, junto com <a href="https://allyxzs.github.io/beatforge/">BeatForge</a> (beat maker), <a href="https://allyxzs.github.io/pixelforge/">PixelForge</a> (pixel art), <a href="https://allyxzs.github.io/paletteforge/">PaletteForge</a> (paletas), <a href="https://allyxzs.github.io/tileforge/">TileForge</a> (mapas em tiles), <a href="https://allyxzs.github.io/sfxforge/">SfxForge</a> (efeitos sonoros), <a href="https://allyxzs.github.io/storyforge/">StoryForge</a> (diálogos), <a href="https://allyxzs.github.io/animforge/">AnimForge</a> (animações) e <a href="https://allyxzs.github.io/questforge/">QuestForge</a> (quests).
+</footer>
+<div id="toast"></div>
+<script>
+"use strict";
+/* ================= Mascote Lia (mesmo mapa 16x16 dos outros Forges, 166 px opacos) ================= */
+const LIA_COLORS = { H:"#99293f", S:"#eaa886", E:"#2f6fd0", B:"#23232b", W:"#f5f5f5" };
+const LIA_MAP = [
+  "....HHHHHHHH....","...HHHHHHHHHH...","..HHHHHHHHHHHH..","..HHSSSSSSSSHH..",
+  "..HSSSSSSSSSSH..","..HSSESSSSESSH..","..HSSSSSSSSSSH..","...SSSSSSSSSS...",
+  "...SSSSSSSSSS...","....HHHHHHHH....","...HHHHHHHHHH...","..HHHHBBBBHHHH..",
+  "..HHHBBBBBBHHH..","..HHBBBBBBBBHH..","...BBBBBBBBBB...","...WW......WW..."
+];
+function drawMascot(){
+  const m=document.getElementById("mascot"), ctx=m.getContext("2d");
+  ctx.imageSmoothingEnabled=false;
+  LIA_MAP.forEach((row,y)=>{ for(let x=0;x<16;x++){ const col=LIA_COLORS[row[x]]; if(col){ ctx.fillStyle=col; ctx.fillRect(x,y,1,1); } } });
+}
+
+/* ================= Ícones 16x16 desenhados por código ================= */
+const ICONS = {
+  espada: [
+    "..............CC",".............CCC","............CCC.","...........CCC..",
+    "..........CCC...",".........CCC....","........CCC.....",".......CCC......",
+    "......CCC.......",".....CCC........","....CCC.........","...CCC..........",
+    "..LLL...........","..LCL...........","...CC...........","..CC............"],
+  escudo: [
+    "....CCCCCCCC....","...CCCCCCCCCC...","..CCCCCCCCCCCC..","..CCCCCCCCCCCC..",
+    "..CCCCCCCCCCCC..","..CCCCCCCCCCCC..","...CCCCCCCCCC...","...CCCCCCCCCC...",
+    "....CCCCCCCC....","....CCCCCCCC....",".....CCCCCC.....","......CCCC......",
+    "......CCCC......",".......CC.......","................","................"],
+  pocao: [
+    "......CCCC......","......CCCC......",".....CCCCCC.....",".....CCCCCC.....",
+    "....CCCCCCCC....","...CCCCCCCCCC...","...CCCCCCCCCC...","..CCCCCCCCCCCC..",
+    "..CCLLCCCCCCCC..","..CCLLCCCCCCCC..","..CCCCCCCCCCCC..","..CCCCCCCCCCCC..",
+    "...CCCCCCCCCC...","....CCCCCCCC....","................","................"],
+  chave: [
+    "....CCCCCC......","...CCCCCCCC.....","..CC.CCCC.CC....","..CC.CCCC.CC....",
+    "...CCCCCCCC.....","....CCCCCC......","......CC........","......CC........",
+    "......CC........","......CC.CC.....","......CC.CC.....","......CC........",
+    "......CC.CC.....","......CC.CC.....","......CC........","................"],
+  gema: [
+    "......CCCC......",".....CCCCCC.....","....CCCCCCCC....","...CCCCCCCCCC...",
+    "..CCCCCCCCCCCC..","..CCCCCCCCCCCC..","...CCCCCCCCCC...","....CCCCCCCC....",
+    ".....CCCCCC.....","......CCCC......","................","................",
+    "................","................","................","................"],
+  livro: [
+    "................","..LCCCCCCCCCCC..","..LCCCCCCCCCCC..","..LCCCCCCCCCCC..",
+    "..LCCCCCCCCCCC..","..LCCCCCCCCCCC..","..LCCCCCCCCCCC..","..LCCCCCCCCCCC..",
+    "..LCCCCCCCCCCC..","..LCCCCCCCCCCC..","..LCCCCCCCCCCC..","..LCCCCCCCCCCC..",
+    "..LCCCCCCCCCCC..","..LCCCCCCCCCCC..","................","................"],
+  moeda: [
+    ".....CCCCCC.....","...CCCCCCCCCC...","..CCCCCCCCCCCC..","..CCCCCCCCCCCC..",
+    "..CCLLLLLLLLCC..","..CCLLLLLLLLCC..","..CCLLLLLLLLCC..","..CCLLLLLLLLCC..",
+    "..CCLLLLLLLLCC..","..CCLLLLLLLLCC..","..CCCCCCCCCCCC..","..CCCCCCCCCCCC..",
+    "...CCCCCCCCCC...",".....CCCCCC.....","................","................"],
+  bota: [
+    ".....CC.........",".....CC.........",".....CC.........",".....CC.........",
+    ".....CC.........",".....CC.........","....CCCC........","....CCCC........",
+    "....CCCC........","....CCCC........","....CCCC........","....CCCC........",
+    "...CCCCCC.......","..CCCCCCCC......","..CCCCCCCCCC....","..CCCCCCCCCC...."]
+};
+const ICON_LABEL = { espada:"⚔️ Espada", escudo:"🛡️ Escudo", pocao:"🧪 Poção", chave:"🔑 Chave", gema:"💎 Gema", livro:"📖 Livro", moeda:"🪙 Moeda", bota:"🥾 Bota" };
+const ICON_COLORS = ["#e5484d","#f76b15","#ffd23f","#3ddc97","#2dd4ff","#c792ea","#ff5c8a","#f5f5f5"];
+function shade(hex, f){
+  const n=parseInt(hex.slice(1),16), r=Math.min(255,Math.round(((n>>16)&255)*f)), g=Math.min(255,Math.round(((n>>8)&255)*f)), b=Math.min(255,Math.round((n&255)*f));
+  return "rgb("+r+","+g+","+b+")";
+}
+function drawIcon(canvas, iconKey, color){
+  const ctx=canvas.getContext("2d");
+  ctx.clearRect(0,0,16,16);
+  const map=ICONS[iconKey]||ICONS.espada;
+  map.forEach((row,y)=>{ for(let x=0;x<16;x++){ const ch=row[x]; if(ch==="C"){ ctx.fillStyle=color; ctx.fillRect(x,y,1,1); } else if(ch==="L"){ ctx.fillStyle=shade(color,1.6); ctx.fillRect(x,y,1,1); } } });
+}
+
+/* ================= Constantes ================= */
+const TYPES = { arma:"⚔️ Arma", armadura:"🛡️ Armadura", consumivel:"🧪 Consumível", material:"🔨 Material", chave:"🔑 Chave", acessorio:"💍 Acessório" };
+const TYPE_LABEL = { arma:"Arma", armadura:"Armadura", consumivel:"Consumível", material:"Material", chave:"Chave", acessorio:"Acessório" };
+const RARITIES = { comum:"Comum", incomum:"Incomum", raro:"Raro", epico:"Épico", lendario:"Lendário" };
+const RARITY_EMOJI = { comum:"⚪", incomum:"🟢", raro:"🔵", epico:"🟣", lendario:"🟡" };
+const LS_SETS="itemforge_sets_v1", LS_CUR="itemforge_current_v1", LS_LIB="itemforge_library_v1";
+
+/* ================= Conjunto de exemplo (genérico, NÃO canônico) ================= */
+function exampleSet(){
+  return {
+    app:"itemforge", version:"1.0.0", name:"Tesouros de Elarien", counter:7, gold:500, bag:{}, equipped:{arma:null, armadura:null},
+    items:[
+      {id:"i1", name:"Espada do Amanhecer", desc:"Uma espada leve que brilha quando o sol nasce sobre a vila.", type:"arma", rarity:"raro", atk:18, def:0, hp:0, mana:0, spd:2, price:120, weight:2.5, stack:false, effect:"", icon:"espada", color:"#ffd23f"},
+      {id:"i2", name:"Poção de Cura", desc:"Um frasco quente que fecha feridas em segundos.", type:"consumivel", rarity:"comum", atk:0, def:0, hp:0, mana:0, spd:0, price:25, weight:0.5, stack:true, effect:"Cura 50 HP", icon:"pocao", color:"#3ddc97"},
+      {id:"i3", name:"Escudo de Carvalho", desc:"Madeira grossa da floresta, reforçada com aros de ferro.", type:"armadura", rarity:"incomum", atk:0, def:14, hp:20, mana:0, spd:-1, price:90, weight:4, stack:false, effect:"", icon:"escudo", color:"#2dd4ff"},
+      {id:"i4", name:"Chave de Cristal", desc:"Abre a porta selada do jardim antigo. Não se pode comprar outra igual.", type:"chave", rarity:"epico", atk:0, def:0, hp:0, mana:10, spd:0, price:300, weight:0.3, stack:false, effect:"Abre portas seladas", icon:"chave", color:"#c792ea"},
+      {id:"i5", name:"Gema do Sol", desc:"Um cristal que guarda um pedaço do meio-dia. Serve para forjar itens raros.", type:"material", rarity:"lendario", atk:0, def:0, hp:0, mana:25, spd:0, price:500, weight:0.2, stack:true, effect:"", icon:"gema", color:"#ff5c8a"},
+      {id:"i6", name:"Botas do Vento", desc:"Botas leves costuradas com penas — quem usa quase não toca o chão.", type:"acessorio", rarity:"raro", atk:0, def:2, hp:0, mana:0, spd:8, price:150, weight:1, stack:false, effect:"", icon:"bota", color:"#e5484d"}
+    ]
+  };
+}
+
+/* ================= Estado ================= */
+let sets={}, currentName="", selId=null;
+function cur(){ return sets[currentName]; }
+function save(){
+  try{ localStorage.setItem(LS_SETS, JSON.stringify(sets)); localStorage.setItem(LS_CUR, currentName); }catch(e){}
+}
+function load(){
+  try{
+    const raw=localStorage.getItem(LS_SETS);
+    if(raw){ sets=JSON.parse(raw); currentName=localStorage.getItem(LS_CUR)||Object.keys(sets)[0]; }
+  }catch(e){}
+  if(!sets || !Object.keys(sets).length){ const ex=exampleSet(); sets={[ex.name]:ex}; currentName=ex.name; }
+  if(!sets[currentName]) currentName=Object.keys(sets)[0];
+  selId=cur().items[0]?cur().items[0].id:null;
+}
+function toast(msg){
+  const t=document.getElementById("toast"); t.textContent=msg; t.style.display="block";
+  clearTimeout(t._h); t._h=setTimeout(()=>{ t.style.display="none"; },2600);
+}
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function statsOf(item){
+  const parts=[];
+  if(item.atk) parts.push("ATQ +"+item.atk);
+  if(item.def) parts.push("DEF +"+item.def);
+  if(item.hp) parts.push("HP +"+item.hp);
+  if(item.mana) parts.push("MANA +"+item.mana);
+  if(item.spd) parts.push("VEL "+(item.spd>0?"+":"")+item.spd);
+  return parts.length?parts.join(" · "):"Sem atributos";
+}
+
+/* ================= Render — editor ================= */
+function renderSetSelect(){
+  const sel=document.getElementById("setSelect");
+  sel.innerHTML="";
+  Object.keys(sets).forEach(n=>{ const o=document.createElement("option"); o.value=n; o.textContent=n; if(n===currentName) o.selected=true; sel.appendChild(o); });
+}
+function filteredItems(){
+  const s=cur(), ft=document.getElementById("filterType").value, fr=document.getElementById("filterRarity").value;
+  const q=document.getElementById("searchBox").value.trim().toLowerCase();
+  return s.items.filter(it=>(!ft||it.type===ft)&&(!fr||it.rarity===fr)&&(!q||it.name.toLowerCase().includes(q)||it.desc.toLowerCase().includes(q)));
+}
+function renderStats(){
+  const s=cur();
+  const totalValue=s.items.reduce((a,it)=>a+it.price,0);
+  const totalWeight=s.items.reduce((a,it)=>a+Number(it.weight||0),0);
+  const leg=s.items.filter(it=>it.rarity==="lendario").length;
+  document.getElementById("statsBar").innerHTML=
+    '<div class="stat"><b>'+s.items.length+'</b>itens</div>'+
+    '<div class="stat"><b>'+totalValue+'</b>ouro em valor total</div>'+
+    '<div class="stat"><b>'+totalWeight.toFixed(1)+'</b>peso total</div>'+
+    '<div class="stat"><b>'+leg+'</b>lendários</div>'+
+    '<div class="stat"><b>'+s.gold+'</b>ouro na mochila</div>';
+}
+function renderList(){
+  const box=document.getElementById("itemList"); box.innerHTML="";
+  const list=filteredItems();
+  if(!list.length){ box.innerHTML='<p class="muted">Nenhum item encontrado com esses filtros.</p>'; return; }
+  list.forEach(it=>{
+    const d=document.createElement("div");
+    d.className="item"+(it.id===selId?" sel":"");
+    d.dataset.id=it.id;
+    const cv=document.createElement("canvas"); cv.width=16; cv.height=16;
+    const info=document.createElement("div");
+    info.innerHTML='<div><span class="nm">'+esc(it.name)+'</span> <span class="tag r-'+it.rarity+'">'+RARITY_EMOJI[it.rarity]+' '+RARITIES[it.rarity]+'</span> <span class="tag t-'+it.type+'">'+TYPES[it.type]+'</span></div>'+
+      '<div class="ds">'+esc(it.desc)+'</div>'+
+      '<div class="meta">'+statsOf(it)+' · '+it.price+' ouro · '+Number(it.weight).toFixed(1)+' peso'+(it.stack?" · empilhável":"")+'</div>';
+    d.appendChild(cv); d.appendChild(info);
+    d.onclick=()=>{ selId=it.id; renderAll(); };
+    box.appendChild(d);
+    drawIcon(cv, it.icon, it.color);
+  });
+}
+function selItem(){ return cur().items.find(it=>it.id===selId)||null; }
+function renderForm(){
+  const it=selItem();
+  const form=document.getElementById("f-name");
+  if(!it){ form.value=""; document.getElementById("editIdLabel").textContent=""; document.getElementById("previewCard").innerHTML='<p class="muted">Nenhum item selecionado.</p>'; return; }
+  document.getElementById("editIdLabel").textContent="("+it.id+")";
+  document.getElementById("f-name").value=it.name;
+  document.getElementById("f-desc").value=it.desc;
+  document.getElementById("f-type").value=it.type;
+  document.getElementById("f-rarity").value=it.rarity;
+  document.getElementById("f-atk").value=it.atk;
+  document.getElementById("f-def").value=it.def;
+  document.getElementById("f-hp").value=it.hp;
+  document.getElementById("f-mana").value=it.mana;
+  document.getElementById("f-spd").value=it.spd;
+  document.getElementById("f-weight").value=it.weight;
+  document.getElementById("f-price").value=it.price;
+  document.getElementById("f-effect").value=it.effect||"";
+  document.getElementById("f-stack").checked=!!it.stack;
+  renderIconGrid(it); renderColorGrid(it); renderPreview(it);
+}
+function renderIconGrid(it){
+  const g=document.getElementById("iconGrid"); g.innerHTML="";
+  Object.keys(ICONS).forEach(key=>{
+    const b=document.createElement("button"); b.type="button"; b.title=ICON_LABEL[key];
+    if(it.icon===key) b.className="sel";
+    const cv=document.createElement("canvas"); cv.width=16; cv.height=16;
+    b.appendChild(cv); g.appendChild(b);
+    drawIcon(cv, key, it.color);
+    b.onclick=()=>{ it.icon=key; save(); renderAll(); };
+  });
+}
+function renderColorGrid(it){
+  const g=document.getElementById("colorGrid"); g.innerHTML="";
+  ICON_COLORS.forEach(c=>{
+    const b=document.createElement("button"); b.type="button"; b.style.background=c; b.title=c;
+    if(it.color===c) b.className="sel";
+    b.onclick=()=>{ it.color=c; save(); renderAll(); };
+    g.appendChild(b);
+  });
+}
+function renderPreview(it){
+  const p=document.getElementById("previewCard");
+  p.innerHTML='<canvas id="previewIcon" width="16" height="16"></canvas><div>'+
+    '<div class="nm">'+esc(it.name)+'</div>'+
+    '<div><span class="tag r-'+it.rarity+'">'+RARITY_EMOJI[it.rarity]+' '+RARITIES[it.rarity]+'</span> <span class="tag t-'+it.type+'">'+TYPES[it.type]+'</span></div>'+
+    '<div class="ds">'+esc(it.desc)+'</div>'+
+    '<div class="st">'+statsOf(it)+'<br>'+it.price+' ouro · '+Number(it.weight).toFixed(1)+' peso'+(it.stack?" · empilhável":"")+(it.effect?'<br>✨ Efeito: '+esc(it.effect):"")+'</div></div>';
+  drawIcon(document.getElementById("previewIcon"), it.icon, it.color);
+}
+function renderLibrary(){
+  let lib={};
+  try{ lib=JSON.parse(localStorage.getItem(LS_LIB)||"{}"); }catch(e){}
+  const box=document.getElementById("libraryList"); box.innerHTML="";
+  const names=Object.keys(lib);
+  if(!names.length){ box.innerHTML='<p class="muted">• A biblioteca está vazia. Salve o conjunto atual para guardá-lo aqui.</p>'; return; }
+  names.forEach(name=>{
+    const row=document.createElement("div");
+    row.className="bar"; row.style.margin="6px 0";
+    const span=document.createElement("span"); span.textContent="• "+name+" ("+lib[name].items.length+" itens)";
+    span.style.flex="1";
+    const loadBtn=document.createElement("button"); loadBtn.className="ghost small"; loadBtn.textContent="Carregar";
+    loadBtn.onclick=()=>{ sets[name]=JSON.parse(JSON.stringify(lib[name])); currentName=name; selId=cur().items[0]?cur().items[0].id:null; save(); renderAll(); toast("Conjunto \""+name+"\" carregado."); };
+    const delBtn=document.createElement("button"); delBtn.className="danger small"; delBtn.textContent="Excluir";
+    delBtn.onclick=()=>{ delete lib[name]; localStorage.setItem(LS_LIB, JSON.stringify(lib)); renderLibrary(); };
+    row.appendChild(span); row.appendChild(loadBtn); row.appendChild(delBtn);
+    box.appendChild(row);
+  });
+}
+
+/* ================= Render — mochila / loja ================= */
+function bagCount(){ const s=cur(); return Object.values(s.bag).reduce((a,n)=>a+n,0); }
+function bagWeight(){ const s=cur(); return Object.entries(s.bag).reduce((a,[id,n])=>{ const it=s.items.find(i=>i.id===id); return a+(it?Number(it.weight||0)*n:0); },0); }
+function equippedTotals(){
+  const s=cur(), tot={atk:0,def:0,hp:0,mana:0,spd:0};
+  ["arma","armadura"].forEach(slot=>{ const id=s.equipped[slot]; if(!id) return; const it=s.items.find(i=>i.id===id); if(!it) return;
+    tot.atk+=it.atk; tot.def+=it.def; tot.hp+=it.hp; tot.mana+=it.mana; tot.spd+=it.spd; });
+  return tot;
+}
+function renderBag(){
+  const s=cur();
+  const tot=equippedTotals();
+  document.getElementById("bagStats").innerHTML=
+    '<div class="stat"><b>'+s.gold+'</b>ouro</div>'+
+    '<div class="stat"><b>'+bagCount()+'</b>itens na mochila</div>'+
+    '<div class="stat"><b>'+bagWeight().toFixed(1)+'</b>peso total</div>'+
+    '<div class="stat"><b>ATQ '+tot.atk+' · DEF '+tot.def+'</b>equipado</div>';
+  // Loja
+  const shop=document.getElementById("shopList"); shop.innerHTML="";
+  s.items.forEach(it=>{
+    const owned=s.bag[it.id]||0;
+    const d=document.createElement("div"); d.className="shopitem";
+    const cv=document.createElement("canvas"); cv.width=16; cv.height=16;
+    const info=document.createElement("div");
+    info.innerHTML='<div><span class="nm">'+esc(it.name)+'</span> <span class="tag r-'+it.rarity+'">'+RARITY_EMOJI[it.rarity]+' '+RARITIES[it.rarity]+'</span></div>'+
+      '<div class="ds">'+esc(it.desc)+'</div>'+
+      '<div class="meta">'+statsOf(it)+' · '+it.price+' ouro · '+(owned?owned+" na mochila":"não comprado")+'</div>';
+    const acts=document.createElement("div"); acts.className="acts";
+    const buy=document.createElement("button"); buy.className="small"; buy.textContent="Comprar ("+it.price+" ouro)";
+    const cantAfford=s.gold<it.price, alreadyOwned=!it.stack&&owned>0;
+    buy.disabled=cantAfford||alreadyOwned;
+    buy.title=cantAfford?"Ouro insuficiente":(alreadyOwned?"Item único já na mochila":"");
+    buy.onclick=()=>{ s.gold-=it.price; s.bag[it.id]=(s.bag[it.id]||0)+1; save(); renderAll(); toast("Comprou "+it.name+" por "+it.price+" ouro."); };
+    acts.appendChild(buy);
+    d.appendChild(cv); d.appendChild(info); d.appendChild(acts);
+    shop.appendChild(d);
+    drawIcon(cv, it.icon, it.color);
+  });
+  // Mochila
+  const bag=document.getElementById("bagList"); bag.innerHTML="";
+  const entries=Object.entries(s.bag).filter(([,n])=>n>0);
+  if(!entries.length){ bag.innerHTML='<p class="muted">Mochila vazia — compre algo na loja.</p>'; }
+  entries.forEach(([id,n])=>{
+    const it=s.items.find(i=>i.id===id);
+    if(!it) return;
+    const d=document.createElement("div"); d.className="bagrow";
+    const cv=document.createElement("canvas"); cv.width=16; cv.height=16;
+    const info=document.createElement("div");
+    info.innerHTML='<div class="nm">'+esc(it.name)+' <span class="muted">×'+n+'</span></div><div class="meta">'+statsOf(it)+' · vende por '+Math.floor(it.price/2)+' ouro</div>';
+    const acts=document.createElement("div"); acts.className="acts";
+    if(it.type==="consumivel"){
+      const use=document.createElement("button"); use.className="small"; use.textContent="Usar";
+      use.onclick=()=>{ s.bag[id]--; if(s.bag[id]<=0) delete s.bag[id]; save(); renderAll(); toast(it.effect?("Usou "+it.name+": "+it.effect):("Usou "+it.name+".")); };
+      acts.appendChild(use);
+    }
+    if(it.type==="arma"||it.type==="armadura"){
+      const slot=it.type==="arma"?"arma":"armadura";
+      const isEq=s.equipped[slot]===id;
+      const eq=document.createElement("button"); eq.className="ghost small"; eq.textContent=isEq?"Desequipar":"Equipar";
+      eq.onclick=()=>{ s.equipped[slot]=isEq?null:id; save(); renderAll(); toast(isEq?("Desequipou "+it.name+"."):("Equipou "+it.name+".")); };
+      acts.appendChild(eq);
+    }
+    const sell=document.createElement("button"); sell.className="ghost small"; sell.textContent="Vender";
+    sell.onclick=()=>{ s.bag[id]--; if(s.bag[id]<=0) delete s.bag[id]; s.gold+=Math.floor(it.price/2);
+      if(s.equipped.arma===id) s.equipped.arma=null;
+      if(s.equipped.armadura===id) s.equipped.armadura=null;
+      save(); renderAll(); toast("Vendeu "+it.name+" por "+Math.floor(it.price/2)+" ouro."); };
+    acts.appendChild(sell);
+    d.appendChild(cv); d.appendChild(info); d.appendChild(acts);
+    bag.appendChild(d);
+    drawIcon(cv, it.icon, it.color);
+  });
+  // Equipamento
+  const ep=document.getElementById("equipPanel");
+  const w=s.equipped.arma?s.items.find(i=>i.id===s.equipped.arma):null;
+  const a=s.equipped.armadura?s.items.find(i=>i.id===s.equipped.armadura):null;
+  ep.innerHTML='<div>⚔️ Arma: <b>'+(w?esc(w.name):"— nenhuma —")+'</b></div>'+
+    '<div>🛡️ Armadura: <b>'+(a?esc(a.name):"— nenhuma —")+'</b></div>'+
+    '<div>Totais equipados: <b>ATQ '+tot.atk+' · DEF '+tot.def+' · HP '+tot.hp+' · MANA '+tot.mana+' · VEL '+(tot.spd>0?"+":"")+tot.spd+'</b></div>';
+}
+function renderAll(){
+  renderSetSelect(); renderStats(); renderList(); renderForm(); renderLibrary(); renderBag();
+}
+function showView(v){
+  document.getElementById("editorView").style.display=v==="editor"?"block":"none";
+  document.getElementById("bagView").style.display=v==="bag"?"block":"none";
+}
+
+/* ================= Ações ================= */
+function readFormInto(it){
+  it.name=document.getElementById("f-name").value.trim()||"Item sem nome";
+  it.desc=document.getElementById("f-desc").value.trim();
+  it.type=document.getElementById("f-type").value;
+  it.rarity=document.getElementById("f-rarity").value;
+  it.atk=Math.max(0,Math.min(999,parseInt(document.getElementById("f-atk").value)||0));
+  it.def=Math.max(0,Math.min(999,parseInt(document.getElementById("f-def").value)||0));
+  it.hp=Math.max(0,Math.min(999,parseInt(document.getElementById("f-hp").value)||0));
+  it.mana=Math.max(0,Math.min(999,parseInt(document.getElementById("f-mana").value)||0));
+  it.spd=Math.max(-99,Math.min(999,parseInt(document.getElementById("f-spd").value)||0));
+  it.weight=Math.max(0,Math.min(999,parseFloat(document.getElementById("f-weight").value)||0));
+  it.price=Math.max(0,Math.min(99999,parseInt(document.getElementById("f-price").value)||0));
+  it.effect=document.getElementById("f-effect").value.trim();
+  it.stack=document.getElementById("f-stack").checked;
+}
+function newItemId(){ const s=cur(); return "i"+(s.counter++); }
+function randomItem(){
+  const s=cur();
+  const names=["Lâmina","Machado","Arco","Adaga","Martelo","Cajado","Anel","Amuleto","Elmo","Capa","Frasco","Pergaminho"];
+  const adj=["do Crepúsculo","da Aurora","do Vento Norte","de Prata","de Obsidiana","do Guardião","da Maré","do Trovão"];
+  const types=Object.keys(TYPES), rars=Object.keys(RARITIES), icons=Object.keys(ICONS);
+  const type=types[Math.floor(Math.random()*types.length)];
+  const rarity=rars[Math.floor(Math.random()*rars.length)];
+  const icon=icons[Math.floor(Math.random()*icons.length)];
+  const color=ICON_COLORS[Math.floor(Math.random()*ICON_COLORS.length)];
+  const it={id:newItemId(), name:names[Math.floor(Math.random()*names.length)]+" "+adj[Math.floor(Math.random()*adj.length)],
+    desc:"Um item gerado ao acaso — edite o nome e os atributos como quiser.", type, rarity,
+    atk:type==="arma"?5+Math.floor(Math.random()*20):0, def:type==="armadura"?5+Math.floor(Math.random()*15):0,
+    hp:Math.floor(Math.random()*30), mana:Math.floor(Math.random()*20), spd:Math.floor(Math.random()*6),
+    price:10+Math.floor(Math.random()*200), weight:Math.round((0.2+Math.random()*4)*10)/10,
+    stack:type==="consumivel"||type==="material", effect:type==="consumivel"?"Cura 30 HP":"", icon, color};
+  s.items.push(it); selId=it.id; save(); renderAll();
+  toast("Item aleatório criado: "+it.name);
+}
+function downloadBlob(blob, name){ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+function validateSet(obj){
+  if(!obj||typeof obj!=="object") return "O arquivo não é um JSON válido de conjunto.";
+  if(obj.app!=="itemforge") return "Esse JSON não é do ItemForge (app: "+(obj.app||"ausente")+").";
+  if(!Array.isArray(obj.items)) return "O conjunto precisa de uma lista de itens.";
+  for(const it of obj.items){
+    if(!it||typeof it.name!=="string"||!it.name.trim()) return "Um item sem nome foi encontrado.";
+    if(!TYPES[it.type]) return "Tipo inválido no item \""+(it.name||"?")+"\".";
+    if(!RARITIES[it.rarity]) return "Raridade inválida no item \""+(it.name||"?")+"\".";
+    if(!ICONS[it.icon]) return "Ícone inválido no item \""+(it.name||"?")+"\".";
+  }
+  return null;
+}
+
+/* ================= Eventos ================= */
+function bind(){
+  const $=id=>document.getElementById(id);
+  $("setSelect").onchange=e=>{ currentName=e.target.value; selId=cur().items[0]?cur().items[0].id:null; save(); renderAll(); };
+  $("btnNewSet").onclick=()=>{
+    const ex=exampleSet(); let name="Novo conjunto", n=2;
+    while(sets[name]) name="Novo conjunto "+(n++);
+    ex.name=name; ex.items=[]; ex.counter=1; ex.gold=500; ex.bag={}; ex.equipped={arma:null,armadura:null};
+    sets[name]=ex; currentName=name; selId=null; save(); renderAll(); toast("Conjunto \""+name+"\" criado.");
+  };
+  $("btnDupSet").onclick=()=>{
+    const src=cur(); let name=src.name+" (cópia)", n=2;
+    while(sets[name]) name=src.name+" (cópia "+(n++)+")";
+    const copy=JSON.parse(JSON.stringify(src)); copy.name=name;
+    sets[name]=copy; currentName=name; save(); renderAll(); toast("Conjunto duplicado como \""+name+"\".");
+  };
+  $("btnDelSet").onclick=()=>{
+    if(Object.keys(sets).length<=1){ toast("Não dá para excluir o único conjunto."); return; }
+    if(!confirm("Excluir o conjunto \""+currentName+"\"?")) return;
+    delete sets[currentName]; currentName=Object.keys(sets)[0]; selId=cur().items[0]?cur().items[0].id:null; save(); renderAll();
+  };
+  $("btnNewItem").onclick=()=>{
+    const it={id:newItemId(), name:"Novo item", desc:"", type:"arma", rarity:"comum", atk:5, def:0, hp:0, mana:0, spd:0, price:10, weight:1, stack:false, effect:"", icon:"espada", color:"#e5484d"};
+    cur().items.push(it); selId=it.id; save(); renderAll();
+  };
+  $("btnDupItem").onclick=()=>{
+    const it=selItem(); if(!it) return;
+    const copy=JSON.parse(JSON.stringify(it)); copy.id=newItemId(); copy.name=it.name+" (cópia)";
+    cur().items.push(copy); selId=copy.id; save(); renderAll();
+  };
+  $("btnRandom").onclick=randomItem;
+  $("btnDelItem").onclick=()=>{
+    const it=selItem(); if(!it) return;
+    if(!confirm("Excluir o item \""+it.name+"\"?")) return;
+    const s=cur();
+    s.items=s.items.filter(i=>i.id!==it.id);
+    delete s.bag[it.id];
+    if(s.equipped.arma===it.id) s.equipped.arma=null;
+    if(s.equipped.armadura===it.id) s.equipped.armadura=null;
+    selId=s.items[0]?s.items[0].id:null; save(); renderAll();
+  };
+  ["f-name","f-desc","f-type","f-rarity","f-atk","f-def","f-hp","f-mana","f-spd","f-weight","f-price","f-effect","f-stack"].forEach(id=>{
+    $(id).addEventListener("input",()=>{ const it=selItem(); if(!it) return; readFormInto(it); save(); renderList(); renderStats(); renderPreview(it); });
+    // "change" (ao sair do campo) só confirma os valores sem recriar o formulário:
+    // recriar o formulário no meio de um clique destrói o botão clicado antes do mouseup.
+    $(id).addEventListener("change",()=>{ const it=selItem(); if(!it) return; readFormInto(it); save(); renderList(); renderStats(); renderPreview(it); });
+  });
+  $("filterType").onchange=renderList;
+  $("filterRarity").onchange=renderList;
+  $("searchBox").addEventListener("input",renderList);
+  $("btnSaveLib").onclick=()=>{
+    const name=$("libName").value.trim();
+    if(!name){ toast("Digite um nome para salvar na biblioteca."); return; }
+    let lib={}; try{ lib=JSON.parse(localStorage.getItem(LS_LIB)||"{}"); }catch(e){}
+    lib[name]=JSON.parse(JSON.stringify(cur()));
+    localStorage.setItem(LS_LIB, JSON.stringify(lib));
+    $("libName").value=""; renderLibrary(); toast("Conjunto \""+name+"\" salvo na biblioteca.");
+  };
+  $("btnExport").onclick=()=>{
+    const s=cur();
+    downloadBlob(new Blob([JSON.stringify(s,null,2)],{type:"application/json"}), s.name.replace(/[^\w-]+/g,"-")+".itemforge.json");
+    toast("JSON exportado.");
+  };
+  $("btnImport").onclick=()=>$("importFile").click();
+  $("importFile").addEventListener("change",e=>{
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>{
+      let obj=null, err=null;
+      try{ obj=JSON.parse(r.result); }catch(ex){ err="O arquivo não é um JSON válido."; }
+      if(!err) err=validateSet(obj);
+      if(err){ toast("Importação rejeitada: "+err); e.target.value=""; return; }
+      obj.gold=typeof obj.gold==="number"?obj.gold:500;
+      obj.bag=obj.bag&&typeof obj.bag==="object"?obj.bag:{};
+      obj.equipped=obj.equipped&&typeof obj.equipped==="object"?obj.equipped:{arma:null,armadura:null};
+      let name=obj.name||"Conjunto importado", n=2;
+      while(sets[name]) name=(obj.name||"Conjunto importado")+" "+(n++);
+      obj.name=name;
+      sets[name]=obj; currentName=name; selId=obj.items[0]?obj.items[0].id:null; save(); renderAll();
+      toast("Conjunto \""+name+"\" importado.");
+      e.target.value="";
+    };
+    r.readAsText(f);
+  });
+  $("btnBag").onclick=()=>{ showView("bag"); renderBag(); };
+  $("btnEditor").onclick=()=>showView("editor");
+  $("btnBackEditor").onclick=()=>showView("editor");
+  $("btnResetBag").onclick=()=>{
+    const s=cur(); s.gold=500; s.bag={}; s.equipped={arma:null,armadura:null}; save(); renderAll();
+    toast("Mochila reiniciada com 500 ouro.");
+  };
+}
+
+/* ================= API de teste (usada pelo verify.py) ================= */
+window.IF = {
+  getState: () => {
+    const s = cur();
+    return {
+      name: s.name, itemCount: s.items.length, gold: s.gold,
+      bag: JSON.parse(JSON.stringify(s.bag)), equipped: JSON.parse(JSON.stringify(s.equipped)),
+      items: s.items.map(it => ({ id: it.id, name: it.name, type: it.type, rarity: it.rarity, price: it.price, icon: it.icon, color: it.color })),
+      totals: equippedTotals(), bagCount: bagCount(), bagWeight: bagWeight()
+    };
+  }
+};
+
+/* ================= Init ================= */
+(function init(){
+  const ft=document.getElementById("filterType"), fr=document.getElementById("filterRarity");
+  Object.keys(TYPES).forEach(k=>{ const o=document.createElement("option"); o.value=k; o.textContent=TYPES[k]; ft.appendChild(o); });
+  Object.keys(RARITIES).forEach(k=>{ const o=document.createElement("option"); o.value=k; o.textContent=RARITY_EMOJI[k]+" "+RARITIES[k]; fr.appendChild(o); });
+  const ftype=document.getElementById("f-type"), frar=document.getElementById("f-rarity");
+  Object.keys(TYPES).forEach(k=>{ const o=document.createElement("option"); o.value=k; o.textContent=TYPES[k]; ftype.appendChild(o); });
+  Object.keys(RARITIES).forEach(k=>{ const o=document.createElement("option"); o.value=k; o.textContent=RARITY_EMOJI[k]+" "+RARITIES[k]; frar.appendChild(o); });
+  drawMascot();
+  load();
+  bind();
+  renderAll();
+  showView("editor");
+})();
+</script>
+</body>
+</html>
